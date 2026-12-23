@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+src/generated
+.local
+.next
+node_modules
+playwright-report
+test-results
+next-env.d.ts
+prisma/migrations
+.next-e2e

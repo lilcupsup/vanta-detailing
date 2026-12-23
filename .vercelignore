@@ -1,0 +1,6 @@
+.local
+.env*
+docs
+test-results
+playwright-report
+.next-e2e

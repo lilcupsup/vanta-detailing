@@ -1,0 +1,17 @@
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  esbuild: true
+  sharp: true
+  '@swc/core': false
+  '@parcel/watcher': false
+  '@tailwindcss/oxide': false
+# The Prisma CLI currently pins older versions of these transitive dependencies.
+overrides:
+  '@prisma/config>effect': '^3.22.1'
+  'prisma>mysql2': '^3.25.0'
+# Only our SMTP adapter imports nodemailer. Auth.js uses Credentials, not its optional email provider.
+peerDependencyRules:
+  allowedVersions:
+    'next-auth>nodemailer': '11'
+    '@auth/core>nodemailer': '11'

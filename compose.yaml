@@ -1,0 +1,24 @@
+name: vanta
+x-postgres: &postgres
+  image: postgres:17-alpine
+  environment:
+    POSTGRES_USER: vanta
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run pnpm setup:env}
+    POSTGRES_DB: vanta
+  healthcheck:
+    test: ['CMD-SHELL', 'pg_isready -U vanta -d vanta']
+    interval: 3s
+    timeout: 3s
+    retries: 20
+services:
+  db:
+    <<: *postgres
+    ports: ['127.0.0.1:54326:5432']
+    volumes: [data:/var/lib/postgresql/data]
+  testdb:
+    <<: *postgres
+    profiles: ['test']
+    ports: ['127.0.0.1:54327:5432']
+    tmpfs: [/var/lib/postgresql/data]
+volumes:
+  data:

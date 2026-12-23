@@ -1,0 +1,249 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Settings {
+  id      Int      @id @default(1)
+  step    Int      @default(15)
+  horizon Int      @default(30)
+  lead    Int      @default(60)
+  cutoff  Int      @default(180)
+  buffer  Int      @default(0)
+  address String[]
+  phone   String
+  zone    String   @default("Asia/Yerevan")
+}
+
+enum Role {
+  OWNER
+  SPECIALIST
+}
+
+model User {
+  id       String    @id @default(uuid()) @db.Uuid
+  email    String    @unique
+  name     String
+  hash     String
+  role     Role
+  active   Boolean   @default(true)
+  version  Int       @default(0)
+  resource Resource?
+  chat     String?   @unique
+  lang     String    @default("ru")
+  alerts   Boolean   @default(true)
+  codes    Code[]
+  jobs     Job[]
+}
+
+model Code {
+  digest  String   @id
+  userId  String   @db.Uuid
+  user    User     @relation(fields: [userId], references: [id])
+  kind    String
+  expires DateTime @db.Timestamptz
+  used    Boolean  @default(false)
+}
+
+model Category {
+  id       String    @id @default(uuid()) @db.Uuid
+  names    String[]
+  active   Boolean   @default(true)
+  services Service[]
+}
+
+model Service {
+  id         String     @id @default(uuid()) @db.Uuid
+  names      String[]
+  details    String[]
+  photo      String
+  active     Boolean    @default(true)
+  rank       Int        @default(100)
+  categoryId String     @db.Uuid
+  category   Category   @relation(fields: [categoryId], references: [id])
+  resources  Resource[]
+  rates      Rate[]
+  items      Item[]
+}
+
+model VehicleClass {
+  id       Int       @id
+  names    String[]
+  rates    Rate[]
+  vehicles Vehicle[]
+}
+
+model Rate {
+  serviceId String       @db.Uuid
+  classId   Int
+  service   Service      @relation(fields: [serviceId], references: [id])
+  carClass  VehicleClass @relation(fields: [classId], references: [id])
+  price     Int
+  minutes   Int
+
+  @@id([serviceId, classId])
+}
+
+enum Kind {
+  CENTER
+  STAFF
+  BAY
+}
+
+model Resource {
+  id       String    @id @default(uuid()) @db.Uuid
+  kind     Kind
+  name     String
+  bio      String[]  @default([])
+  photo    String    @default("")
+  active   Boolean   @default(true)
+  userId   String?   @unique @db.Uuid
+  user     User?     @relation(fields: [userId], references: [id])
+  services Service[]
+  shifts   Shift[]
+  breaks   Closure[]
+  visits   Booking[] @relation("staff")
+  cars     Booking[] @relation("bay")
+}
+
+model Shift {
+  id         String   @id @default(uuid()) @db.Uuid
+  resourceId String   @db.Uuid
+  resource   Resource @relation(fields: [resourceId], references: [id])
+  weekday    Int
+  start      Int
+  end        Int
+
+  @@unique([resourceId, weekday, start])
+}
+
+model Closure {
+  id         String   @id @default(uuid()) @db.Uuid
+  resourceId String   @db.Uuid
+  resource   Resource @relation(fields: [resourceId], references: [id])
+  start      DateTime @db.Timestamptz
+  end        DateTime @db.Timestamptz
+  reason     String
+
+  @@index([resourceId, start])
+}
+
+model Customer {
+  id       String    @id @default(uuid()) @db.Uuid
+  name     String
+  phone    String    @unique
+  email    String?
+  vehicles Vehicle[]
+  visits   Booking[]
+}
+
+model Vehicle {
+  id         String       @id @default(uuid()) @db.Uuid
+  customerId String       @db.Uuid
+  customer   Customer     @relation(fields: [customerId], references: [id])
+  classId    Int
+  carClass   VehicleClass @relation(fields: [classId], references: [id])
+  make       String
+  model      String
+  plate      String
+  visits     Booking[]
+
+  @@unique([customerId, classId, make, model, plate])
+}
+
+enum Status {
+  CONFIRMED
+  STARTED
+  DONE
+  CANCELLED
+  MISSED
+}
+
+model Booking {
+  id         String    @id @default(uuid()) @db.Uuid
+  number     String    @unique
+  requestKey String    @unique
+  customerId String    @db.Uuid
+  customer   Customer  @relation(fields: [customerId], references: [id])
+  vehicleId  String    @db.Uuid
+  vehicle    Vehicle   @relation(fields: [vehicleId], references: [id])
+  name       String
+  phone      String
+  email      String?
+  note       String
+  lang       String
+  staffId    String    @db.Uuid
+  staff      Resource  @relation("staff", fields: [staffId], references: [id])
+  bayId      String    @db.Uuid
+  bay        Resource  @relation("bay", fields: [bayId], references: [id])
+  start      DateTime  @map("starts_at") @db.Timestamptz
+  end        DateTime  @map("ends_at") @db.Timestamptz
+  until      DateTime  @map("busy_until") @db.Timestamptz
+  total      Int
+  status     Status    @default(CONFIRMED)
+  paidAt     DateTime? @db.Timestamptz
+  version    Int       @default(0)
+  created    DateTime  @default(now()) @db.Timestamptz
+  items      Item[]
+  access     Access?
+  jobs       Job[]
+
+  @@index([staffId, start])
+  @@index([bayId, start])
+  @@index([status, start])
+  @@index([start])
+}
+
+model Access {
+  bookingId String   @id @db.Uuid
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  digest    String   @unique
+  expires   DateTime @db.Timestamptz
+  revoked   Boolean  @default(false)
+}
+
+model Item {
+  bookingId String   @db.Uuid
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  serviceId String   @db.Uuid
+  service   Service  @relation(fields: [serviceId], references: [id])
+  names     String[]
+  price     Int
+  minutes   Int
+  rank      Int
+
+  @@id([bookingId, serviceId])
+}
+
+model Audit {
+  id      String   @id @default(uuid()) @db.Uuid
+  actor   String
+  action  String
+  target  String
+  created DateTime @default(now()) @db.Timestamptz
+}
+
+model Job {
+  key       String   @id
+  event     String
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id])
+  bookingId String?  @db.Uuid
+  booking   Booking? @relation(fields: [bookingId], references: [id])
+  version   Int
+  due       DateTime @db.Timestamptz
+  state     String   @default("WAIT")
+  tries     Int      @default(0)
+
+  @@index([state, due])
+}
+
+model Limit {
+  key     String   @id
+  hits    Int      @default(1)
+  expires DateTime @db.Timestamptz
+}
