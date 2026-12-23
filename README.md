@@ -1,5 +1,7 @@
 # VANTA Detailing
 
+**[Открыть демо VANTA](https://vanta-detailing-five.vercel.app/ru)** · Portfolio project
+
 Онлайн-запись в детейлинг-центр в Ереване. Гость выбирает автомобиль, набор услуг, мастера и время. PostgreSQL одновременно резервирует специалиста и бокс. Клиент получает приватную ссылку и календарное событие. Владелец ведёт расписание и отмечает оплату на месте. Специалист видит назначенные ему визиты.
 
 [Техническое задание](SPEC.md) · [План и результаты](PLAN.md) · [Публикация на Vercel](docs/vercel.md) · [Мобильный экран](docs/mobile.jpg)
@@ -11,7 +13,8 @@
 Потребуются запущенный Docker Desktop с Compose, Node.js 24 или 26 с npm и доступ к сети для первой установки. Проверено с Node.js 26, pnpm 11.25.0 и PostgreSQL 17. Если проект клонирован в другое место, замените путь в первой строке.
 
 ```sh
-cd /Users/sampc/projects/vanta
+git clone https://github.com/lilcupsup/vanta-detailing.git
+cd vanta-detailing
 npm run demo
 ```
 
